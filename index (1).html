@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Etiqueta de teste MAX</title>
+<meta name="claude:search" content="Ferramenta de laboratório para enviar um preço a uma etiqueta eletrônica de prateleira (e-paper, 2,13 polegadas) por Bluetooth, direto do navegador do celular. A pessoa digita o produto e o preço, vê a prévia da etiqueta em preto, branco e vermelho e toca em Enviar. Lembra um app de configuração de etiquetas de supermercado, com prévia, barra de progresso e registro de comunicação.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F3F5F8,#07111f);--card:light-dark(#fff,#0d1c31);--ink:light-dark(#0b1a2e,#e8eef7);--mute:light-dark(#53627a,#9fb0c8);--line:light-dark(#d9e0ea,#1f3350);--navy:#061D3D;--blue:#0066FF;--orange:#FF8C00;--ok:#14935a;--bad:#d93025}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+header{background:var(--navy);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px)}
+h1{font:800 clamp(30px,5vw,44px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 8px}
+header p{margin:0;color:#c9d6ea;max-width:62ch}
+.stage{display:grid;place-items:center;padding:28px 0 8px}
+.tag{background:linear-gradient(#ffffff,#e9edf2);border-radius:14px;padding:14px 46px 14px 36px;box-shadow:0 18px 30px -12px #0009,inset 0 -3px 0 #c9d0d9;position:relative;width:min(100%,560px)}
+.tag::before{content:"";position:absolute;left:12px;top:14px;width:12px;height:12px;border-radius:3px;background:#2b2f36;box-shadow:inset 0 0 0 3px #d9dde3}
+.tag::after{content:"";position:absolute;right:14px;top:14px;bottom:14px;width:20px;background:repeating-linear-gradient(#222 0 2px,#fff 2px 4px,#222 4px 5px,#fff 5px 8px)}
+canvas{display:block;width:100%;aspect-ratio:250/122;image-rendering:pixelated;background:#fff;border:2px solid #c4cad3;border-radius:3px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+h2{font:800 22px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input[type=text]{width:100%;font:16px Inter,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.check{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600;font-size:15px}
+.check input{width:22px;height:22px;accent-color:var(--bad)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end}
+button{font:600 17px Inter,sans-serif;min-height:52px;border:0;border-radius:12px;padding:0 20px;cursor:pointer;width:100%;margin-top:18px;background:var(--blue);color:#fff}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--line);margin-top:10px;min-height:44px;font-size:15px}
+button:disabled{opacity:.5;cursor:default}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:14px 0 6px}
+.bar i{display:block;height:100%;width:0;background:var(--orange);transition:width .2s}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.status{font-weight:600;min-height:1.5em}
+.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}
+.kv{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0 0;font-size:14px;color:var(--mute)}
+.kv b{color:var(--ink)}
+.log{font:13px/1.5 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:260px;overflow:auto;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{font-size:14px;color:var(--mute);margin-top:12px}
+.wide{grid-column:1/-1}
+textarea{width:100%;min-height:150px;font:14px/1.5 ui-monospace,Menlo,monospace;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.btns button{margin-top:10px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:14px}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+.item canvas{border-width:1px}
+.item .meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:6px;flex-wrap:wrap}
+.item .code{font-weight:600}
+.pill{border-radius:99px;padding:1px 9px;font-weight:600;background:var(--line);color:var(--ink)}
+.pill.auth{background:light-dark(#e3eeff,#0b2a55);color:var(--blue)}
+.pill.busy{background:var(--orange);color:#fff}
+.pill.ok{background:var(--ok);color:#fff}
+.pill.bad{background:var(--bad);color:#fff}
+.warn{background:light-dark(#fff4e5,#2b1d08);border:1px solid var(--orange);border-radius:10px;padding:12px;font-size:14px;margin-top:12px}
+</style>
+
+<header class="band"><div class="wrap">
+<h1>Etiqueta de teste MAX</h1>
+<p>Envie preços para as etiquetas ESL-21R (2,13", 250×122) por Bluetooth, uma a uma ou em lote, sem o app do fabricante. Laboratório MAX Smart Price.</p>
+<div class="stage"><div class="tag"><canvas id="cv" width="250" height="122"></canvas></div></div>
+</div></header>
+
+<main class="band"><div class="wrap grid">
+<form class="card" id="f">
+<h2>Conteúdo</h2>
+<label for="nome">Produto</label>
+<input type="text" id="nome" value="Arroz Tipo 1 5kg" maxlength="40" autocomplete="off">
+<div class="row2">
+<div><label for="preco">Preço (R$)</label><input type="text" id="preco" value="24,90" inputmode="decimal" maxlength="9"></div>
+<div><label for="antigo">Preço antigo (opcional)</label><input type="text" id="antigo" value="29,90" inputmode="decimal" maxlength="9"></div>
+</div>
+<label for="detalhe">Detalhe (opcional)</label>
+<input type="text" id="detalhe" value="R$ 4,98 / kg" maxlength="34" autocomplete="off">
+<label class="check"><input type="checkbox" id="promo" checked> Oferta (preço em vermelho)</label>
+<button type="submit" id="enviar">Conectar e enviar</button>
+<button type="button" class="alt" id="bateria">Só ler a bateria</button>
+<p class="note">Toque em enviar com a etiqueta perto do celular. O navegador vai mostrar a lista de etiquetas "ETAG-…": escolha a etiqueta desejada.</p>
+</form>
+
+<section class="card">
+<h2>Envio</h2>
+<div class="bar"><i id="prog"></i></div>
+<div class="status" id="st">Pronto para enviar.</div>
+<div class="kv"><span>Etiqueta: <b id="kTag">—</b></span><span>Bateria: <b id="kBat">—</b></span><span>Tempo: <b id="kTime">—</b></span></div>
+<div class="warn" id="noBt" hidden>Este navegador não liberou o Bluetooth. Use o <b>Google Chrome no Android</b>, com o Bluetooth e a Localização ligados. Se abriu esta página dentro do app Claude, toque em "abrir no navegador".</div>
+<div class="log" id="log" aria-live="polite"></div>
+</section>
+
+<section class="card wide" id="lote">
+<h2>Atualização em lote</h2>
+<p class="note" style="margin-top:0">Uma linha por etiqueta: <b>número da etiqueta; produto; preço; preço antigo; detalhe; oferta (s/n)</b>. O número é o que aparece embaixo do código de barras. Pode colar direto do Excel (colunas nessa ordem).</p>
+<label for="lista">Lista de produtos</label>
+<textarea id="lista" spellcheck="false" autocomplete="off"></textarea>
+<div class="btns">
+<button type="button" class="alt" id="arquivo">Importar arquivo (.csv / .txt)</button>
+<button type="button" class="alt" id="autorizar">Autorizar etiquetas da lista</button>
+<button type="button" id="lancar">Enviar lote</button>
+</div>
+<input type="file" id="arq" accept=".csv,.txt,text/csv,text/plain" hidden>
+<p class="note">1º Toque em <b>Autorizar</b>: o Chrome mostra só as etiquetas da lista que faltam; escolha uma por vez (o navegador exige um toque por etiqueta, só uma vez por sessão). 2º Toque em <b>Enviar lote</b>: todas são atualizadas em sequência, sem escolher de novo.</p>
+<div class="status" id="lst"></div>
+<div class="items" id="items"></div>
+</section>
+</div></main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d', {willReadFrequently: true});
+const W = 250, H = 122, COL = 16, PAD = 6, CHUNK = 230;
+const KEY = [0x00,0x11,0x22,0x33,0x44,0x55,0x66,0x77,0x88,0x99,0x11,0x22,0x33,0x44,0x55,0x66];
+const fields = ['nome','preco','antigo','detalhe'];
+
+try { const s = JSON.parse(localStorage.getItem('maxTag') || 'null'); if (s) { fields.forEach(k => { if (typeof s[k] === 'string') $(k).value = s[k]; }); $('promo').checked = !!s.promo; } } catch (e) {}
+const save = () => { try { const s = {promo: $('promo').checked}; fields.forEach(k => s[k] = $(k).value); localStorage.setItem('maxTag', JSON.stringify(s)); } catch (e) {} };
+
+function fit(text, max, size, weight, ctx) {
+  let s = size;
+  do { ctx.font = `${weight} ${s}px Arial, Helvetica, sans-serif`; } while (ctx.measureText(text).width > max && --s > 8);
+  return s;
+}
+
+const formItem = () => ({nome: $('nome').value, preco: $('preco').value, antigo: $('antigo').value, detalhe: $('detalhe').value, promo: $('promo').checked});
+function draw() { render(ctx, formItem()); }
+function render(ctx, it) {
+  const promo = it.promo, priceColor = promo ? '#ff0000' : '#000000';
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = 'alphabetic';
+  // faixa superior
+  if (promo) { ctx.fillStyle = '#ff0000'; ctx.fillRect(0, 0, W, 26); }
+  ctx.fillStyle = promo ? '#ffffff' : '#000000';
+  fit(it.nome, 236, 20, 'bold', ctx);
+  ctx.textAlign = 'left'; ctx.fillText(it.nome, 7, 20);
+  if (!promo) { ctx.fillStyle = '#000'; ctx.fillRect(7, 26, 236, 2); }
+  // preço
+  const p = String(it.preco).trim().replace('.', ',') || '0,00';
+  const [ints, cents = '00'] = p.split(',');
+  ctx.fillStyle = priceColor; ctx.textAlign = 'left';
+  const sizeI = fit(ints, 150, 62, 'bold', ctx);
+  const wI = ctx.measureText(ints).width;
+  ctx.font = 'bold 26px Arial, sans-serif'; const wC = ctx.measureText(',' + cents).width;
+  ctx.font = 'bold 18px Arial, sans-serif'; const wR = ctx.measureText('R$').width;
+  const total = wR + 4 + wI + wC, x0 = W - 8 - total, base = 86;
+  ctx.fillText('R$', x0, base - sizeI + 34);
+  ctx.font = `bold ${sizeI}px Arial, sans-serif`; ctx.fillText(ints, x0 + wR + 4, base);
+  ctx.font = 'bold 26px Arial, sans-serif'; ctx.fillText(',' + cents, x0 + wR + 4 + wI, base - sizeI + 44);
+  // preço antigo
+  const old = String(it.antigo || '').trim().replace('.', ',');
+  if (old) {
+    ctx.fillStyle = '#000'; ctx.font = '14px Arial, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('De', 8, 50);
+    const t = 'R$ ' + old; ctx.font = 'bold 16px Arial, sans-serif'; ctx.fillText(t, 8, 68);
+    ctx.fillRect(7, 62, ctx.measureText(t).width + 2, 2);
+  }
+  // rodapé
+  ctx.fillStyle = '#000'; ctx.fillRect(7, 96, 236, 1);
+  ctx.font = '14px Arial, sans-serif'; ctx.textAlign = 'left';
+  const det = it.detalhe || ''; fit(det, 180, 14, 'normal', ctx); ctx.fillText(det, 8, 114);
+  ctx.font = 'bold 13px Arial, sans-serif'; ctx.textAlign = 'right'; ctx.fillText('MAX', W - 8, 114);
+  quantize(ctx);
+}
+
+// força 3 cores puras (sem tons intermediários)
+function quantize(ctx) {
+  const img = ctx.getImageData(0, 0, W, H), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i+1], b = d[i+2];
+    let c;
+    if (r > 150 && g < 110 && b < 110) c = [255, 0, 0];
+    else c = (0.3*r + 0.59*g + 0.11*b) < 140 ? [0, 0, 0] : [255, 255, 255];
+    d[i] = c[0]; d[i+1] = c[1]; d[i+2] = c[2]; d[i+3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+// imagem -> 2 planos de 4000 bytes (coluna a coluna, 6 bits de enchimento)
+function planes(ctx) {
+  const d = ctx.getImageData(0, 0, W, H).data;
+  const black = new Uint8Array(W * COL), red = new Uint8Array(W * COL);
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
+    const i = (y * W + x) * 4, isRed = d[i] > 200 && d[i+1] < 60, isBlack = !isRed && d[i] < 60;
+    const b = y + PAD, byte = x * COL + (b >> 3), mask = 0x80 >> (b & 7);
+    if (!isBlack) black[byte] |= mask;
+    if (isRed) red[byte] |= mask;
+  }
+  return [black, red];
+}
+
+function frames(ctx) {
+  const out = [];
+  planes(ctx).forEach((buf, plane) => {
+    const n = Math.ceil(buf.length / CHUNK);
+    for (let i = 0; i < n; i++) {
+      const part = buf.subarray(i * CHUNK, (i + 1) * CHUNK);
+      out.push(Uint8Array.from([0xAC, 0x01, plane, i >> 8, i & 255, n >> 8, n & 255, part.length >> 8, part.length & 255, ...part, 0xCA]));
+    }
+  });
+  return out;
+}
+
+// ---------- Bluetooth ----------
+const logEl = $('log');
+const hex = u => Array.from(u, b => b.toString(16).padStart(2, '0')).join(' ');
+function log(msg) { const t = new Date().toTimeString().slice(0, 8); logEl.textContent += `${t}  ${msg}\n`; logEl.scrollTop = logEl.scrollHeight; }
+function status(msg, cls) { const s = $('st'); s.textContent = msg; s.className = 'status' + (cls ? ' ' + cls : ''); }
+function prog(p) { $('prog').style.width = Math.round(p * 100) + '%'; }
+
+let chr = null, dev = null, waiter = null;
+const known = new Map(); // nome -> BluetoothDevice autorizado nesta sessão
+function onNotify(e) {
+  const v = new Uint8Array(e.target.value.buffer.slice(0));
+  if (waiter && v[0] === 0x91 && v[1] === waiter.cmd) { const w = waiter; waiter = null; clearTimeout(w.t); w.ok(v); }
+}
+function cmd(bytes, expect, ms = 4000, quiet = false) {
+  return new Promise((ok, fail) => {
+    const t = setTimeout(() => { waiter = null; fail(new Error('sem resposta da etiqueta (0x' + expect.toString(16) + ')')); }, ms);
+    waiter = {cmd: expect, ok, t};
+    if (!quiet) log('→ ' + hex(bytes.length > 12 ? bytes.subarray(0, 9) : bytes) + (bytes.length > 12 ? ` … (${bytes.length} bytes)` : ''));
+    chr.writeValueWithoutResponse(bytes).catch(e => { clearTimeout(t); waiter = null; fail(e); });
+  }).then(v => { if (!quiet) log('← ' + hex(v)); return v; });
+}
+
+async function connect(d) {
+  if (!navigator.bluetooth) { $('noBt').hidden = false; throw new Error('Web Bluetooth indisponível'); }
+  if (d) dev = d;
+  else {
+    status('Escolha a etiqueta na lista…');
+    dev = await navigator.bluetooth.requestDevice({filters: [{namePrefix: 'ETAG-'}], optionalServices: [0xffe0]});
+    if (dev.name) { known.set(dev.name, dev); renderItems(); }
+  }
+  $('kTag').textContent = dev.name || '?';
+  log('Etiqueta: ' + dev.name);
+  status('Conectando…');
+  let srv;
+  try { srv = await dev.gatt.connect(); }
+  catch (e) { log('… nova tentativa de conexão'); await sleep(800); srv = await dev.gatt.connect(); }
+  chr = await (await srv.getPrimaryService(0xffe0)).getCharacteristic(0xffe1);
+  chr.addEventListener('characteristicvaluechanged', onNotify);
+  await chr.startNotifications();
+  log('Conectado, notificações ativas.');
+}
+
+async function handshake() {
+  await cmd(Uint8Array.from([0xAC, 0x05, 0xCA]), 0x06);
+  await cmd(Uint8Array.from([0xAC, 0x11, ...KEY, 0xCA]), 0x12);
+  const b = await cmd(Uint8Array.from([0xAC, 0x07, 0xCA]), 0x08);
+  $('kBat').textContent = b[2] + '%';
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function sendImage(c, onP) {
+  const fr = frames(c);
+  log(`Enviando ${fr.length} blocos de imagem…`);
+  for (let i = 0; i < fr.length; i++) { await cmd(fr[i], 0x02, 4000, true); onP && onP((i + 1) / fr.length); }
+  log('← imagem recebida');
+  await cmd(Uint8Array.from([0xAC, 0x03, 0xCA]), 0x04, 8000);
+}
+function disc() { try { dev && dev.gatt.connected && dev.gatt.disconnect(); } catch (e) {} chr = null; }
+function lock(on) { ['enviar', 'bateria', 'autorizar', 'lancar', 'arquivo'].forEach(k => $(k).disabled = on); }
+function finish() { disc(); lock(false); }
+function explain(e) {
+  const m = String(e && e.message || e);
+  if (/cancel/i.test(m) || (e && e.name === 'NotFoundError')) return 'Nenhuma etiqueta escolhida.';
+  if (e && e.name === 'SecurityError') { $('noBt').hidden = false; return 'O navegador bloqueou o Bluetooth nesta página.'; }
+  return 'Erro: ' + m;
+}
+
+async function run(full) {
+  save();
+  lock(true); prog(0);
+  const t0 = performance.now();
+  try {
+    await connect(); prog(.05);
+    status('Saudação e bateria…'); await handshake(); prog(.1);
+    if (full) {
+      status('Enviando imagem…');
+      await sendImage(ctx, f => prog(.1 + .85 * f));
+    }
+    prog(1);
+    $('kTime').textContent = ((performance.now() - t0) / 1000).toFixed(1) + ' s';
+    status(full ? 'Enviado. Confira a etiqueta: a tela pisca e mostra o novo preço.' : 'Bateria lida.', 'ok');
+  } catch (e) { log('✖ ' + (e && e.message || e)); status(explain(e), 'bad'); }
+  finally { finish(); }
+}
+
+// ---------- Lote ----------
+const EXEMPLO = `5250004049; Arroz Tipo 1 5kg; 24,90; 29,90; R$ 4,98 / kg; s
+52500039BD; Contra Filé 1 kilo; 49,89; 65,90; Friboi; s
+5250003299; Alface un.; 4,99; 5,99; Crespa/americana; s
+52500034F9; Feijão Carioca 2kg; 6,99; 8,98; ; s
+525D6A1A85; Maçã Argentina; 12,99; ; 1 kilo; n`;
+let items = [];
+const st = {};  // código -> {s: 'ok'|'bad'|'busy', m}
+const yes = v => /^(s|sim|y|yes|1|x|true|oferta)$/i.test(String(v).trim());
+function parse(txt) {
+  return txt.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(l => {
+    const c = l.split(l.includes('\t') ? '\t' : ';').map(x => x.trim().replace(/^"|"$/g, ''));
+    const code = (c[0] || '').toUpperCase().replace(/^ETAG-/, '').replace(/\s/g, '');
+    return {code, nome: c[1] || '', preco: c[2] || '', antigo: c[3] || '', detalhe: c[4] || '', promo: c[5] === undefined ? true : yes(c[5])};
+  }).filter(it => /^[0-9A-F]{6,}$/.test(it.code) && !/^(N|NUM)/i.test(it.code));
+}
+const devFor = code => { for (const [n, d] of known) if (n.toUpperCase().endsWith(code)) return d; return null; };
+function renderItems() {
+  items = parse($('lista').value);
+  const box = $('items'); box.textContent = '';
+  items.forEach(it => {
+    const el = document.createElement('div'); el.className = 'item';
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    render(c.getContext('2d', {willReadFrequently: true}), it);
+    const s = st[it.code], auth = !!devFor(it.code);
+    const pill = s ? `<span class="pill ${s.s}">${s.m}</span>` : `<span class="pill${auth ? ' auth' : ''}">${auth ? 'autorizada' : 'não autorizada'}</span>`;
+    const meta = document.createElement('div'); meta.className = 'meta';
+    meta.innerHTML = `<span class="code"></span>${pill}`; meta.querySelector('.code').textContent = 'ETAG-' + it.code;
+    el.append(c, meta); box.append(el);
+  });
+  const nAuth = items.filter(it => devFor(it.code)).length;
+  if (!$('lst').dataset.busy) { $('lst').className = 'status'; $('lst').textContent = items.length ? `${items.length} etiquetas na lista · ${nAuth} autorizadas.` : 'Lista vazia: escreva uma linha por etiqueta.'; }
+  try { localStorage.setItem('maxLote', $('lista').value); } catch (e) {}
+}
+function lst(msg, cls) { const s = $('lst'); s.textContent = msg; s.className = 'status' + (cls ? ' ' + cls : ''); }
+
+async function autorizar() {
+  if (!navigator.bluetooth) { $('noBt').hidden = false; return; }
+  const faltam = items.filter(it => !devFor(it.code));
+  if (!faltam.length) { lst('Todas as etiquetas da lista já estão autorizadas.', 'ok'); return; }
+  try {
+    lst('Escolha na lista do Chrome uma destas: ' + faltam.map(it => 'ETAG-' + it.code).join(', '));
+    const d = await navigator.bluetooth.requestDevice({filters: [{namePrefix: 'ETAG-'}], optionalServices: [0xffe0]});
+    known.set(d.name, d); log('Autorizada: ' + d.name);
+    if (!items.some(it => (d.name || '').toUpperCase().endsWith(it.code))) { renderItems(); lst(`${d.name} não está na lista. Escolha outra etiqueta ou confira o número digitado.`, 'bad'); return; }
+  } catch (e) { lst(explain(e), 'bad'); return; }
+  renderItems();
+  const resto = items.filter(it => !devFor(it.code)).length;
+  lst(resto ? `Falta${resto > 1 ? 'm' : ''} ${resto}. Toque em Autorizar de novo.` : 'Todas autorizadas. Toque em Enviar lote.', resto ? '' : 'ok');
+}
+
+async function lancar() {
+  const prontos = items.filter(it => devFor(it.code));
+  if (!prontos.length) { lst('Nenhuma etiqueta autorizada. Toque em Autorizar primeiro.', 'bad'); return; }
+  lock(true); $('lst').dataset.busy = 1; prog(0);
+  const work = document.createElement('canvas'); work.width = W; work.height = H;
+  const wctx = work.getContext('2d', {willReadFrequently: true});
+  const t0 = performance.now(); let ok = 0, fail = 0;
+  for (let k = 0; k < prontos.length; k++) {
+    const it = prontos[k];
+    st[it.code] = {s: 'busy', m: 'enviando…'}; renderItems();
+    lst(`Etiqueta ${k + 1} de ${prontos.length}: ETAG-${it.code}…`);
+    let done = false;
+    for (let tent = 1; tent <= 2 && !done; tent++) {
+      try {
+        await connect(devFor(it.code));
+        await handshake();
+        render(wctx, it);
+        await sendImage(wctx, f => prog((k + f) / prontos.length));
+        done = true;
+      } catch (e) { log(`✖ ETAG-${it.code} (tentativa ${tent}): ` + (e && e.message || e)); await sleep(1000); }
+      finally { disc(); }
+    }
+    if (done) { ok++; st[it.code] = {s: 'ok', m: 'enviada'}; } else { fail++; st[it.code] = {s: 'bad', m: 'falhou'}; }
+    renderItems(); await sleep(400);
+  }
+  prog(1);
+  const sec = ((performance.now() - t0) / 1000).toFixed(1);
+  $('kTime').textContent = sec + ' s';
+  delete $('lst').dataset.busy;
+  lst(`Lote concluído em ${sec} s: ${ok} enviadas` + (fail ? `, ${fail} com falha (aproxime o celular e envie de novo).` : '.'), fail ? 'bad' : 'ok');
+  lock(false);
+}
+
+try { $('lista').value = localStorage.getItem('maxLote') || EXEMPLO; } catch (e) { $('lista').value = EXEMPLO; }
+$('lista').addEventListener('input', () => { for (const k in st) delete st[k]; renderItems(); });
+$('arquivo').addEventListener('click', () => $('arq').click());
+$('arq').addEventListener('change', async () => { const f = $('arq').files[0]; if (!f) return; $('lista').value = (await f.text()).replace(/^\uFEFF/, ''); $('arq').value = ''; for (const k in st) delete st[k]; renderItems(); });
+$('autorizar').addEventListener('click', autorizar);
+$('lancar').addEventListener('click', lancar);
+// recupera etiquetas já autorizadas antes (se o Chrome suportar)
+if (navigator.bluetooth && navigator.bluetooth.getDevices) navigator.bluetooth.getDevices().then(ds => { ds.forEach(d => d.name && known.set(d.name, d)); renderItems(); }).catch(() => {});
+
+fields.concat('promo').forEach(k => $(k).addEventListener('input', draw));
+$('f').addEventListener('submit', e => { e.preventDefault(); run(true); });
+$('bateria').addEventListener('click', () => run(false));
+if (!navigator.bluetooth) $('noBt').hidden = false;
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { draw(); renderItems(); });
+draw(); renderItems();
+}
+</script>
+
+</html>
