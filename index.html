@@ -28,10 +28,12 @@ canvas{display:block;width:100%;aspect-ratio:250/122;image-rendering:pixelated;b
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
 h2{font:800 22px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 14px}
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
-input[type=text]{width:100%;font:16px Inter,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input[type=text],input[type=date]{width:100%;font:16px Inter,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 input:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .check{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600;font-size:15px}
 .check input{width:22px;height:22px;accent-color:var(--bad)}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+.row3 label{font-size:13px}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end}
 button{font:600 17px Inter,sans-serif;min-height:52px;border:0;border-radius:12px;padding:0 20px;cursor:pointer;width:100%;margin-top:18px;background:var(--blue);color:#fff}
 button.alt{background:transparent;color:var(--ink);border:1px solid var(--line);margin-top:10px;min-height:44px;font-size:15px}
@@ -79,6 +81,13 @@ textarea{width:100%;min-height:150px;font:14px/1.5 ui-monospace,Menlo,monospace;
 </div>
 <label for="detalhe">Detalhe (opcional)</label>
 <input type="text" id="detalhe" value="R$ 4,98 / kg" maxlength="34" autocomplete="off">
+<label for="validade">Validade (opcional)</label>
+<input type="date" id="validade">
+<div class="row3">
+<div><label for="vDias">Avisar com (dias)</label><input type="text" id="vDias" value="3" inputmode="numeric" maxlength="3"></div>
+<div><label for="vDesc">Desconto aviso %</label><input type="text" id="vDesc" value="20" inputmode="numeric" maxlength="2"></div>
+<div><label for="vUlt">Desconto último dia %</label><input type="text" id="vUlt" value="40" inputmode="numeric" maxlength="2"></div>
+</div>
 <label class="check"><input type="checkbox" id="promo" checked> Oferta (preço em vermelho)</label>
 <button type="submit" id="enviar">Conectar e enviar</button>
 <button type="button" class="alt" id="bateria">Só ler a bateria</button>
@@ -96,7 +105,7 @@ textarea{width:100%;min-height:150px;font:14px/1.5 ui-monospace,Menlo,monospace;
 
 <section class="card wide" id="lote">
 <h2>Atualização em lote</h2>
-<p class="note" style="margin-top:0">Uma linha por etiqueta: <b>número da etiqueta; produto; preço; preço antigo; detalhe; oferta (s/n)</b>. O número é o que aparece embaixo do código de barras. Pode colar direto do Excel (colunas nessa ordem).</p>
+<p class="note" style="margin-top:0">Uma linha por etiqueta: <b>número da etiqueta; produto; preço; preço antigo; detalhe; oferta (s/n); validade (dd/mm/aaaa)</b>. O número é o que aparece embaixo do código de barras. Pode colar direto do Excel (colunas nessa ordem).</p>
 <label for="lista">Lista de produtos</label>
 <textarea id="lista" spellcheck="false" autocomplete="off"></textarea>
 <div class="btns">
@@ -117,7 +126,7 @@ const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d', {willReadFrequently: true});
 const W = 250, H = 122, COL = 16, PAD = 6, CHUNK = 230;
 const KEY = [0x00,0x11,0x22,0x33,0x44,0x55,0x66,0x77,0x88,0x99,0x11,0x22,0x33,0x44,0x55,0x66];
-const fields = ['nome','preco','antigo','detalhe'];
+const fields = ['nome','preco','antigo','detalhe','validade','vDias','vDesc','vUlt'];
 
 try { const s = JSON.parse(localStorage.getItem('maxTag') || 'null'); if (s) { fields.forEach(k => { if (typeof s[k] === 'string') $(k).value = s[k]; }); $('promo').checked = !!s.promo; } } catch (e) {}
 const save = () => { try { const s = {promo: $('promo').checked}; fields.forEach(k => s[k] = $(k).value); localStorage.setItem('maxTag', JSON.stringify(s)); } catch (e) {} };
@@ -128,9 +137,33 @@ function fit(text, max, size, weight, ctx) {
   return s;
 }
 
-const formItem = () => ({nome: $('nome').value, preco: $('preco').value, antigo: $('antigo').value, detalhe: $('detalhe').value, promo: $('promo').checked});
+const formItem = () => ({nome: $('nome').value, preco: $('preco').value, antigo: $('antigo').value, detalhe: $('detalhe').value, promo: $('promo').checked, validade: $('validade').value});
+
+// ---------- Validade ----------
+const num = v => { let x = String(v || '').trim().replace(/[^\d.,]/g, ''); if (x.includes(',')) x = x.replace(/\./g, '').replace(',', '.'); return parseFloat(x); };
+const brl = n => n.toFixed(2).replace('.', ',');
+function parseDate(v) {
+  const x = String(v || '').trim(); let m;
+  if ((m = x.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) return new Date(+m[1], m[2] - 1, +m[3]);
+  if ((m = x.match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?$/))) { let y = m[3] ? +m[3] : new Date().getFullYear(); if (y < 100) y += 2000; return new Date(y, m[2] - 1, +m[1]); }
+  return null;
+}
+const daysLeft = d => { const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((d - t) / 86400000); };
+const ddmm = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+const valCfg = () => ({dias: parseInt($('vDias').value, 10) || 0, desc: Math.min(90, parseInt($('vDesc').value, 10) || 0), ult: Math.min(90, parseInt($('vUlt').value, 10) || 0)});
+function applyVal(it) {
+  const d = parseDate(it.validade); if (!d || isNaN(d)) return it;
+  const n = daysLeft(d), cfg = valCfg(), dd = ddmm(d);
+  if (n < 0) return {...it, promo: true, alerta: 'VENCIDO', ultimo: true, detalhe: `Venceu ${dd} · retirar`};
+  if (n > cfg.dias) return {...it, detalhe: it.detalhe || `Validade ${dd}`};
+  const pct = n === 0 ? cfg.ult : cfg.desc, base = num(it.preco);
+  const out = {...it, promo: true, ultimo: n === 0, alerta: n === 0 ? 'ÚLTIMO DIA' : n === 1 ? 'VENCE AMANHÃ' : `VENCE EM ${n} DIAS`, detalhe: `Validade ${dd}` + (pct ? ` · -${pct}%` : '')};
+  if (pct && isFinite(base)) { out.antigo = brl(base); out.preco = brl(Math.round(base * (100 - pct)) / 100); }
+  return out;
+}
 function draw() { render(ctx, formItem()); }
 function render(ctx, it) {
+  it = applyVal(it);
   const promo = it.promo, priceColor = promo ? '#ff0000' : '#000000';
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
   ctx.textBaseline = 'alphabetic';
@@ -154,7 +187,17 @@ function render(ctx, it) {
   ctx.font = 'bold 26px Arial, sans-serif'; ctx.fillText(',' + cents, x0 + wR + 4 + wI, base - sizeI + 44);
   // preço antigo
   const old = String(it.antigo || '').trim().replace('.', ',');
-  if (old) {
+  if (it.alerta) {
+    const maxW = x0 - 16;
+    const sz = fit(it.alerta, maxW - 6, 14, 'bold', ctx), tw = ctx.measureText(it.alerta).width;
+    if (it.ultimo) { ctx.fillStyle = '#ff0000'; ctx.fillRect(6, 33, tw + 6, sz + 6); ctx.fillStyle = '#ffffff'; } else ctx.fillStyle = '#ff0000';
+    ctx.fillText(it.alerta, 9, 35 + sz);
+    if (old) {
+      ctx.fillStyle = '#000'; const pre = 'De ', t = 'R$ ' + old;
+      fit(pre + t, maxW, 15, 'bold', ctx); const wp = ctx.measureText(pre).width;
+      ctx.fillText(pre + t, 8, 72); ctx.fillRect(8 + wp - 1, 66, ctx.measureText(t).width + 2, 2);
+    }
+  } else if (old) {
     ctx.fillStyle = '#000'; ctx.font = '14px Arial, sans-serif'; ctx.textAlign = 'left';
     ctx.fillText('De', 8, 50);
     const t = 'R$ ' + old; ctx.font = 'bold 16px Arial, sans-serif'; ctx.fillText(t, 8, 68);
@@ -292,11 +335,12 @@ async function run(full) {
 }
 
 // ---------- Lote ----------
+const emDias = n => { const d = new Date(); d.setDate(d.getDate() + n); return ddmm(d) + '/' + d.getFullYear(); };
 const EXEMPLO = `5250004049; Arroz Tipo 1 5kg; 24,90; 29,90; R$ 4,98 / kg; s
-52500039BD; Contra Filé 1 kilo; 49,89; 65,90; Friboi; s
-5250003299; Alface un.; 4,99; 5,99; Crespa/americana; s
+52500039BD; Iogurte Natural 170g; 3,49; ; ; n; ${emDias(3)}
+5250003299; Alface un.; 4,99; ; Crespa/americana; n; ${emDias(0)}
 52500034F9; Feijão Carioca 2kg; 6,99; 8,98; ; s
-525D6A1A85; Maçã Argentina; 12,99; ; 1 kilo; n`;
+525D6A1A85; Maçã Argentina; 12,99; ; 1 kilo; n; ${emDias(30)}`;
 let items = [];
 const st = {};  // código -> {s: 'ok'|'bad'|'busy', m}
 const yes = v => /^(s|sim|y|yes|1|x|true|oferta)$/i.test(String(v).trim());
@@ -304,7 +348,7 @@ function parse(txt) {
   return txt.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(l => {
     const c = l.split(l.includes('\t') ? '\t' : ';').map(x => x.trim().replace(/^"|"$/g, ''));
     const code = (c[0] || '').toUpperCase().replace(/^ETAG-/, '').replace(/\s/g, '');
-    return {code, nome: c[1] || '', preco: c[2] || '', antigo: c[3] || '', detalhe: c[4] || '', promo: c[5] === undefined ? true : yes(c[5])};
+    return {code, nome: c[1] || '', preco: c[2] || '', antigo: c[3] || '', detalhe: c[4] || '', promo: c[5] === undefined || c[5] === '' ? true : yes(c[5]), validade: c[6] || ''};
   }).filter(it => /^[0-9A-F]{6,}$/.test(it.code) && !/^(N|NUM)/i.test(it.code));
 }
 const devFor = code => { for (const [n, d] of known) if (n.toUpperCase().endsWith(code)) return d; return null; };
@@ -323,7 +367,7 @@ function renderItems() {
   });
   const nAuth = items.filter(it => devFor(it.code)).length;
   if (!$('lst').dataset.busy) { $('lst').className = 'status'; $('lst').textContent = items.length ? `${items.length} etiquetas na lista · ${nAuth} autorizadas.` : 'Lista vazia: escreva uma linha por etiqueta.'; }
-  try { localStorage.setItem('maxLote', $('lista').value); } catch (e) {}
+  try { localStorage.setItem('maxLote2', $('lista').value); } catch (e) {}
 }
 function lst(msg, cls) { const s = $('lst'); s.textContent = msg; s.className = 'status' + (cls ? ' ' + cls : ''); }
 
@@ -332,8 +376,10 @@ async function autorizar() {
   const faltam = items.filter(it => !devFor(it.code));
   if (!faltam.length) { lst('Todas as etiquetas da lista já estão autorizadas.', 'ok'); return; }
   try {
-    const d = await navigator.bluetooth.requestDevice({filters: faltam.map(it => ({name: 'ETAG-' + it.code})), optionalServices: [0xffe0]});
+    lst('Escolha na lista do Chrome uma destas: ' + faltam.map(it => 'ETAG-' + it.code).join(', '));
+    const d = await navigator.bluetooth.requestDevice({filters: [{namePrefix: 'ETAG-'}], optionalServices: [0xffe0]});
     known.set(d.name, d); log('Autorizada: ' + d.name);
+    if (!items.some(it => (d.name || '').toUpperCase().endsWith(it.code))) { renderItems(); lst(`${d.name} não está na lista. Escolha outra etiqueta ou confira o número digitado.`, 'bad'); return; }
   } catch (e) { lst(explain(e), 'bad'); return; }
   renderItems();
   const resto = items.filter(it => !devFor(it.code)).length;
@@ -373,7 +419,7 @@ async function lancar() {
   lock(false);
 }
 
-try { $('lista').value = localStorage.getItem('maxLote') || EXEMPLO; } catch (e) { $('lista').value = EXEMPLO; }
+try { $('lista').value = localStorage.getItem('maxLote2') || EXEMPLO; } catch (e) { $('lista').value = EXEMPLO; }
 $('lista').addEventListener('input', () => { for (const k in st) delete st[k]; renderItems(); });
 $('arquivo').addEventListener('click', () => $('arq').click());
 $('arq').addEventListener('change', async () => { const f = $('arq').files[0]; if (!f) return; $('lista').value = (await f.text()).replace(/^\uFEFF/, ''); $('arq').value = ''; for (const k in st) delete st[k]; renderItems(); });
@@ -383,6 +429,7 @@ $('lancar').addEventListener('click', lancar);
 if (navigator.bluetooth && navigator.bluetooth.getDevices) navigator.bluetooth.getDevices().then(ds => { ds.forEach(d => d.name && known.set(d.name, d)); renderItems(); }).catch(() => {});
 
 fields.concat('promo').forEach(k => $(k).addEventListener('input', draw));
+['vDias', 'vDesc', 'vUlt'].forEach(k => $(k).addEventListener('input', () => { save(); renderItems(); }));
 $('f').addEventListener('submit', e => { e.preventDefault(); run(true); });
 $('bateria').addEventListener('click', () => run(false));
 if (!navigator.bluetooth) $('noBt').hidden = false;

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste de chave MAX</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F3F5F8,#07111f);--card:light-dark(#fff,#0d1c31);--ink:light-dark(#0b1a2e,#e8eef7);--mute:light-dark(#53627a,#9fb0c8);--line:light-dark(#d9e0ea,#1f3350);--blue:#0066FF;--ok:#14935a;--bad:#d93025;--orange:#FF8C00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:16px}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:26px;margin:4px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+p{margin:6px 0}
+.mute{color:var(--mute);font-size:14px}
+button{display:block;width:100%;min-height:52px;margin-top:10px;border:0;border-radius:12px;background:var(--blue);color:#fff;font:600 16px system-ui,sans-serif;text-align:left;padding:10px 14px}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.5}
+.res{font-weight:600;margin-top:10px;min-height:1.5em}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.log{font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:340px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px}
+canvas{display:none}
+.warn{border:1px solid var(--orange);border-radius:10px;padding:10px;font-size:14px;margin-top:10px}
+</style>
+</head>
+<body><div class="wrap">
+<h1>Teste de chave — 1 etiqueta</h1>
+<p class="mute">Laboratório MAX Smart Price. Descobre se a etiqueta aceita uma chave própria. Use <b>sempre a mesma etiqueta</b> em todos os testes.</p>
+<div class="warn">Faça os testes <b>na ordem</b>, um por vez. Depois de cada um, olhe a tela da etiqueta e mande um print do registro para o Claude. <b>Não pule para o próximo sem enviar o print.</b></div>
+
+<div class="card">
+<p><b>Etiqueta escolhida:</b> <span id="tag">nenhuma</span></p>
+<button id="b1">1. Sem chave — envia "TESTE 1" sem mandar chave nenhuma</button>
+<button id="b2">2. Chave MAX — envia a chave nova e "TESTE 2"</button>
+<button id="b3">3. Chave padrão — volta à chave de fábrica e "TESTE 3"</button>
+<button id="b4">4. Chave MAX de novo — "TESTE 4" (recuperação)</button>
+<button class="alt" id="copy">Copiar o registro</button>
+<div class="res" id="res"></div>
+<div class="log" id="log"></div>
+</div>
+<p class="mute">Chave padrão: 00112233445566778899112233445566 · Chave MAX: "MAXTECNOLOGIA001" (4d4158544543 4e4f4c4f474941303031)</p>
+<canvas id="cv" width="250" height="122"></canvas>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const W = 250, H = 122, COL = 16, PAD = 6, CHUNK = 230;
+const KEY_PADRAO = [0x00,0x11,0x22,0x33,0x44,0x55,0x66,0x77,0x88,0x99,0x11,0x22,0x33,0x44,0x55,0x66];
+const KEY_MAX = Array.from('MAXTECNOLOGIA001', c => c.charCodeAt(0));
+const cv = $('cv'), ctx = cv.getContext('2d', {willReadFrequently: true});
+const hex = u => Array.from(u, b => b.toString(16).padStart(2, '0')).join(' ');
+function log(m) { const t = new Date().toTimeString().slice(0, 8); $('log').textContent += `${t}  ${m}\n`; $('log').scrollTop = 1e9; }
+function res(m, c) { $('res').textContent = m; $('res').className = 'res ' + (c || ''); }
+
+function draw(n, sub) {
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#000'; ctx.font = 'bold 44px Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('TESTE ' + n, W / 2, 60);
+  ctx.fillStyle = '#f00'; ctx.font = 'bold 18px Arial, sans-serif'; ctx.fillText(sub, W / 2, 95);
+  const d = ctx.getImageData(0, 0, W, H).data, black = new Uint8Array(W * COL), red = new Uint8Array(W * COL);
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
+    const i = (y * W + x) * 4, isRed = d[i] > 150 && d[i+1] < 110, isBlack = !isRed && (d[i] + d[i+1] + d[i+2]) / 3 < 128;
+    const b = y + PAD, byte = x * COL + (b >> 3), mask = 0x80 >> (b & 7);
+    if (!isBlack) black[byte] |= mask;
+    if (isRed) red[byte] |= mask;
+  }
+  const out = [];
+  [black, red].forEach((buf, plane) => {
+    const n2 = Math.ceil(buf.length / CHUNK);
+    for (let i = 0; i < n2; i++) { const p = buf.subarray(i * CHUNK, (i + 1) * CHUNK); out.push(Uint8Array.from([0xAC, 0x01, plane, i >> 8, i & 255, n2 >> 8, n2 & 255, p.length >> 8, p.length & 255, ...p, 0xCA])); }
+  });
+  return out;
+}
+
+let dev = null, chr = null, waiter = null;
+function onNotify(e) { const v = new Uint8Array(e.target.value.buffer.slice(0)); if (waiter) { const w = waiter; waiter = null; clearTimeout(w.t); w.ok(v); } else log('← (sem pedido) ' + hex(v)); }
+// envia e espera a PRÓXIMA notificação, seja qual for (para ver também respostas de erro)
+function send(bytes, ms = 4000, quiet = false) {
+  return new Promise((ok, fail) => {
+    const t = setTimeout(() => { waiter = null; fail(new Error('sem resposta')); }, ms);
+    waiter = {ok, t};
+    if (!quiet) log('→ ' + hex(bytes.length > 20 ? bytes.subarray(0, 9) : bytes) + (bytes.length > 20 ? ` … (${bytes.length} bytes)` : ''));
+    chr.writeValueWithoutResponse(bytes).catch(e => { clearTimeout(t); waiter = null; fail(e); });
+  }).then(v => { if (!quiet) log('← ' + hex(v)); return v; });
+}
+async function connect() {
+  if (!navigator.bluetooth) throw new Error('Bluetooth indisponível: use o Google Chrome no Android');
+  if (!dev) {
+    dev = await navigator.bluetooth.requestDevice({filters: [{namePrefix: 'ETAG-'}], optionalServices: [0xffe0]});
+    $('tag').textContent = dev.name;
+  }
+  let srv; try { srv = await dev.gatt.connect(); } catch (e) { await new Promise(r => setTimeout(r, 800)); srv = await dev.gatt.connect(); }
+  chr = await (await srv.getPrimaryService(0xffe0)).getCharacteristic(0xffe1);
+  chr.addEventListener('characteristicvaluechanged', onNotify);
+  await chr.startNotifications();
+  log('Conectado: ' + dev.name);
+}
+const lock = on => ['b1', 'b2', 'b3', 'b4'].forEach(k => $(k).disabled = on);
+
+async function teste(n, key, nome) {
+  lock(true); res('Teste ' + n + ' em andamento…');
+  log(`===== TESTE ${n}: ${nome} =====`);
+  const r = {n, chave: '-', bateria: '-', imagem: 'não', tela: 'não'};
+  try {
+    await connect();
+    try { await send(Uint8Array.from([0xAC, 0x05, 0xCA])); } catch (e) { log('✖ início: ' + e.message); }
+    if (key) { try { const v = await send(Uint8Array.from([0xAC, 0x11, ...key, 0xCA])); r.chave = hex(v); } catch (e) { r.chave = 'sem resposta'; log('✖ chave: ' + e.message); } }
+    try { const v = await send(Uint8Array.from([0xAC, 0x07, 0xCA])); r.bateria = hex(v); } catch (e) { r.bateria = 'sem resposta'; log('✖ bateria: ' + e.message); }
+    const fr = draw(n, nome);
+    log(`Enviando imagem (${fr.length} blocos)…`);
+    let okBlocos = 0;
+    for (let i = 0; i < fr.length; i++) {
+      const v = await send(fr[i], 4000, true).catch(e => null);
+      if (!v || v[0] !== 0x91 || v[1] !== 0x02) { log(`✖ bloco ${i}: ` + (v ? hex(v) : 'sem resposta')); break; }
+      okBlocos++;
+    }
+    r.imagem = okBlocos === fr.length ? 'sim' : `parou no bloco ${okBlocos}`;
+    log(`Imagem: ${okBlocos}/${fr.length} blocos aceitos`);
+    if (okBlocos === fr.length) { try { const v = await send(Uint8Array.from([0xAC, 0x03, 0xCA]), 8000); r.tela = hex(v); } catch (e) { r.tela = 'sem resposta'; log('✖ atualizar tela: ' + e.message); } }
+  } catch (e) { log('✖ ' + (e && e.message || e)); if (/cancel/i.test(String(e && e.message)) || (e && e.name === 'NotFoundError')) dev = null; }
+  finally { try { dev && dev.gatt.connected && dev.gatt.disconnect(); } catch (e) {} chr = null; lock(false); }
+  log(`RESUMO ${n}: chave=${r.chave} | bateria=${r.bateria} | imagem=${r.imagem} | tela=${r.tela}`);
+  res(`Teste ${n} terminado. A etiqueta mostrou "TESTE ${n}"? Mande o print do registro.`, r.imagem === 'sim' ? 'ok' : 'bad');
+}
+$('b1').onclick = () => teste(1, null, 'sem chave');
+$('b2').onclick = () => teste(2, KEY_MAX, 'chave MAX');
+$('b3').onclick = () => teste(3, KEY_PADRAO, 'chave padrao');
+$('b4').onclick = () => teste(4, KEY_MAX, 'chave MAX');
+$('copy').onclick = () => { try { navigator.clipboard.writeText($('log').textContent); res('Registro copiado.', 'ok'); } catch (e) {} };
+if (!navigator.bluetooth) res('Este navegador não tem Bluetooth: abra no Google Chrome do Android.', 'bad');
+}
+</script>
+</body>
+</html>
